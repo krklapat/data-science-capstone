@@ -144,7 +144,6 @@ epsilon_min = 0.01
 epsilon_decay = 0.99
 batch_size = 32
 
-
 # 4. Training Loop
 for episode in range(TRAINING_ITERATIONS):
     total_reward = 0
