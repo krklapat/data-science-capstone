@@ -2,10 +2,9 @@ from LP_single_schedule import milp
 from LP_double_schedule import dual_milp
 import pandas as pd
 
-dam_prices = pd.read_parquet('Data/cleaned_data/dam.parquet')
-rtm_prices = pd.read_parquet('Data/cleaned_data/rtm.parquet')
-dam_prices = dam_prices['lmp']
-rtm_prices = rtm_prices['lmp']
+data = pd.read_parquet('Data/cleaned_data/merged')
+dam_prices = data['lmp_dam']
+rtm_prices = data['lmp_rtm']
 
 
 single_history, single_profit = milp(dam_prices)
