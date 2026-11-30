@@ -105,6 +105,19 @@ class BatteryEnv(gym.Env):
         
         return self.state, reward, terminated, truncated, {}
 
+    def get_batch_action_mask(self, states_tensor):
+        """
+        states_tensor: shape (batch_size, 25) where index 24 is battery capacity (0.0 or 1.0).
+        Returns a boolean tensor of shape (batch_size, 3).
+        """
+        batch_size = states_tensor.shape[0]
+        mask = torch.ones((batch_size, 3), dtype=torch.bool, device=states_tensor.device)
+        cap = states_tensor[:, 24]
+
+        mask[cap == 0, 2] = False  # Cannot sell when empty
+        mask[cap == 1, 0] = False  # Cannot buy when full
+        return mask
+
 
 # 2. Q-Network Architecture
 class DQN(nn.Module):
@@ -143,7 +156,6 @@ epsilon = 1
 epsilon_min = 0.01
 epsilon_decay = 0.99
 batch_size = 32
-
 
 # 4. Training Loop
 for episode in range(TRAINING_ITERATIONS):
@@ -215,14 +227,12 @@ for episode in range(TRAINING_ITERATIONS):
 
             # Target Q-value using Bellman Equation
             with torch.no_grad():
-                #print("target_shape: ", target_net(next_states).max(dim=1))
-                #print("HELLLOOOOO")
-                max_next_q = target_net(next_states).max(dim=1)[0]
-                #print("rewards: ",rewards)
-                #print("gamma: ", gamma)
-                #print("max next q:", max_next_q)
-                #print("dones: ", dones)
-                targets = rewards + gamma * max_next_q * (1 - dones)
+                next_q_values = target_net(next_states)
+                next_masks = env.get_batch_action_mask(next_states).to(next_q_values.device)
+
+                masked_next_q = next_q_values.masked_fill(~next_masks, -1e9)
+                max_next_q = masked_next_q.max(dim=1)[0]
+                targets = rewards + gamma * max_next_q * (1.0 - dones)
 
             loss = nn.MSELoss()(q_values, targets)
             optimizer.zero_grad()
@@ -234,7 +244,7 @@ for episode in range(TRAINING_ITERATIONS):
         target_net.load_state_dict(q_net.state_dict())
     params_dict = {k: v.tolist() for k, v in q_net.state_dict().items()}
     print("SAVED_WEIGHTS =", json.dumps(params_dict))
-    total_rewards.append(total_reward)
+    total_rewards.append(float(total_reward))
     print("Total Reward: ", total_reward)
 print(total_rewards)
 

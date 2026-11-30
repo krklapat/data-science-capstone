@@ -105,6 +105,19 @@ class BatteryEnv(gym.Env):
         
         return self.state, reward, terminated, truncated, {}
 
+    def get_batch_action_mask(self, states_tensor):
+        """
+        states_tensor: shape (batch_size, 3) where index 2 is battery capacity (0.0 or 1.0).
+        Returns a boolean tensor of shape (batch_size, 3).
+        """
+        batch_size = states_tensor.shape[0]
+        mask = torch.ones((batch_size, 3), dtype=torch.bool, device=states_tensor.device)
+        cap = states_tensor[:, 2]
+
+        mask[cap == 0, 2] = False  # Cannot sell when empty
+        mask[cap == 1, 0] = False  # Cannot buy when full
+        return mask
+
 
 # 2. Q-Network Architecture
 class DQN(nn.Module):
@@ -215,14 +228,15 @@ for episode in range(TRAINING_ITERATIONS):
 
             # Target Q-value using Bellman Equation
             with torch.no_grad():
-                #print("target_shape: ", target_net(next_states).max(dim=1))
-                #print("HELLLOOOOO")
-                max_next_q = target_net(next_states).max(dim=1)[0]
-                #print("rewards: ",rewards)
-                #print("gamma: ", gamma)
-                #print("max next q:", max_next_q)
-                #print("dones: ", dones)
-                targets = rewards + gamma * max_next_q * (1 - dones)
+                next_q_values = target_net(next_states)  # shape: (batch_size, 3)
+                next_masks = env.get_batch_action_mask(next_states)
+
+                # Mask invalid actions in next_state before taking max
+                masked_next_q = next_q_values.masked_fill(~next_masks, -1e9)
+                max_next_q = masked_next_q.max(dim=1)[0]
+
+                # When done == 1, future Q is 0 regardless of mask
+                targets = rewards + gamma * max_next_q * (1.0 - dones)
 
             loss = nn.MSELoss()(q_values, targets)
             optimizer.zero_grad()
