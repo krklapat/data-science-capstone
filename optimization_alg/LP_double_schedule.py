@@ -37,7 +37,7 @@ def dual_milp(dam_prices, rtm_prices):
         model += (battery[i+1] == battery[i] + buy_dam[i] + buy_rtm[i] - sell_dam[i] - sell_rtm[i])
 
     #solve model
-    model.solve(pulp.PULP_CBC_CMD(msg=False))
+    model.solve(pulp.COIN_CMD(msg=False))
 
     history = []
     total_profit = 0
