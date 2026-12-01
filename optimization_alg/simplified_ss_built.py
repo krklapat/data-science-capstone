@@ -136,7 +136,6 @@ env = BatteryEnv()
 capacity = 0
 last_action = 1
 
-profit = 0
 
 
 def decide(current_price, next_price, capacity):
@@ -149,6 +148,6 @@ def decide(current_price, next_price, capacity):
         best_action_idx = int(q_values.argmax().item())
         #print(f"Action: {ACTION_MAP[best_action_idx]}, current price: {current_price}, next price: {next_price}, capacity: {capacity}")
         best_action = best_action_idx -1
-        profit += current_price * (best_action)
+        profit = current_price * (best_action)
     return best_action, profit
 
