@@ -36,8 +36,15 @@ def milp(prices, current_state = 1):
     stats = model.solve(pulp.COIN_CMD(msg=False))
 
     # Check if optimal solution was found
-    if stats.status != pulp.LpSolveStatus.Optimal:
-        raise RuntimeError('Optimal solution was not found')
+    stats = model.solve(pulp.COIN_CMD(msg=False))
+
+    # Check if optimal solution was found
+    if isinstance(stats, int):
+        if stats != pulp.LpStatusOptimal:
+            raise RuntimeError("Optimal solution was not found")
+    else:
+        if stats.status != pulp.LpSolveStatus.Optimal:
+            raise RuntimeError("Optimal solution was not found")
 
     # Create trading history
     history = []
