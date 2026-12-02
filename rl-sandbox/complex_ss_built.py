@@ -22,8 +22,8 @@ import json
 # %%
 dam = {}
 start = 1800
-dam["lmp"] = pd.read_parquet("dam.parquet").iloc[start:start+48]["lmp"].reset_index(drop=True)
-#dam = pd.read_parquet("dam.parquet")
+#dam["lmp"] = pd.read_parquet("dam.parquet").iloc[start:start+48]["lmp"].reset_index(drop=True)
+dam = pd.read_parquet("dam.parquet")
 
 # %%
 #Saved weights for tiny schedule
@@ -68,11 +68,11 @@ class BatteryEnv(gym.Env):
             # Mapped by Action Map to get from {0,1,2} to {-1,0,1}
         self.action_space = spaces.Discrete(3)
         self.hours_passed = 0
-        self.state = np.append(dam["lmp"][0:2], 0) #Append an empty battery capacity to the 2h schedule to form the state space
+        self.state = np.append(dam["lmp"][0:2], 0) #Append an empty battery capacity to the 24h schedule to form the state space
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.state = np.append(dam["lmp"][0:2],0) #Append an empty battery capacity to the 2h schedule to form the state space
+        self.state = np.append(dam["lmp"][0:24],0) #Append an empty battery capacity to the 24h schedule to form the state space
         self.hours_passed = 0
         return self.state, {}
 
@@ -129,7 +129,7 @@ class BatteryEnv(gym.Env):
         #print("Actual Action: ", actual_action)
         #print("New Capacity: ", new_capacity)
 
-        self.state = np.append(dam["lmp"][self.hours_passed : self.hours_passed+2],new_capacity)   #Move the schedule to the next 2 forecast as well as update the battery capacity
+        self.state = np.append(dam["lmp"][self.hours_passed : self.hours_passed+24],new_capacity)   #Move the schedule to the next 2 forecast as well as update the battery capacity
         
         
         return self.state, reward, profit, terminated, truncated, {}
@@ -141,7 +141,7 @@ class BatteryEnv(gym.Env):
         """
         batch_size = states_tensor.shape[0]
         mask = torch.ones((batch_size, 3), dtype=torch.bool, device=states_tensor.device)
-        cap = states_tensor[:, 2]
+        cap = states_tensor[:, 24]
 
         mask[cap == 0, 2] = False  # Cannot sell when empty
         mask[cap == 1, 0] = False  # Cannot buy when full
@@ -201,12 +201,12 @@ for i in range(len(dam["lmp"])-24):
         q_values = model(torch.from_numpy(state))
         q_values[~torch.tensor(mask, dtype=torch.bool)] = float("-inf")
         best_action_idx = int(q_values.argmax().item())
-        print(f"Action: {ACTION_MAP[best_action_idx]}, current price: {current_price}, capacity: {capacity}")
+        #print(f"Action: {ACTION_MAP[best_action_idx]}, current price: {current_price}, capacity: {capacity}")
         last_action = best_action_idx
         profit += current_price * (best_action_idx - 1)
 print(profit)
 
 
 # %%
-for val in dam["lmp"]:
-    print(val, end = ",")
+#for val in dam["lmp"]:
+    #print(val, end = ",")
