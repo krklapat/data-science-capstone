@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 
 
-def milp(prices):
+def milp(prices, current_state = 1):
     prices = np.asarray(prices, dtype=float)
     n = len(prices)
 
@@ -19,7 +19,7 @@ def milp(prices):
     model += pulp.lpSum(prices[i] * sell[i] - prices[i] * buy[i] for i in range(n))
 
     # Battery starts full
-    model += battery[0] == 1
+    model += battery[0] == current_state
 
     # Battery ends empty
     model += battery[n] == 0
@@ -36,8 +36,15 @@ def milp(prices):
     stats = model.solve(pulp.COIN_CMD(msg=False))
 
     # Check if optimal solution was found
-    if stats.status != pulp.LpSolveStatus.Optimal:
-        raise RuntimeError('Optimal solution was not found')
+    stats = model.solve(pulp.COIN_CMD(msg=False))
+
+    # Check if optimal solution was found
+    if isinstance(stats, int):
+        if stats != pulp.LpStatusOptimal:
+            raise RuntimeError("Optimal solution was not found")
+    else:
+        if stats.status != pulp.LpSolveStatus.Optimal:
+            raise RuntimeError("Optimal solution was not found")
 
     # Create trading history
     history = []

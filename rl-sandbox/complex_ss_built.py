@@ -21,9 +21,9 @@ import json
 
 # %%
 dam = {}
-start = 29000
-#dam["lmp"] = pd.read_parquet("dam.parquet").iloc[start:start+24]["lmp"].reset_index(drop=True)
-dam = pd.read_parquet("dam.parquet")
+start = 1800
+dam["lmp"] = pd.read_parquet("dam.parquet").iloc[start:start+48]["lmp"].reset_index(drop=True)
+#dam = pd.read_parquet("dam.parquet")
 
 # %%
 #Saved weights for tiny schedule
@@ -201,11 +201,12 @@ for i in range(len(dam["lmp"])-24):
         q_values = model(torch.from_numpy(state))
         q_values[~torch.tensor(mask, dtype=torch.bool)] = float("-inf")
         best_action_idx = int(q_values.argmax().item())
-        #print(f"Action: {ACTION_MAP[best_action_idx]}, current price: {current_price}, next price: {next_price}, capacity: {capacity}")
+        print(f"Action: {ACTION_MAP[best_action_idx]}, current price: {current_price}, capacity: {capacity}")
         last_action = best_action_idx
         profit += current_price * (best_action_idx - 1)
 print(profit)
 
 
 # %%
-
+for val in dam["lmp"]:
+    print(val, end = ",")
