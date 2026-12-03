@@ -52,29 +52,23 @@ total_profits = []
 class BatteryEnv(gym.Env):
     def __init__(self):
         super().__init__()
-        # State space: 3 dimensions
-            # First 2 dimensions
+        # State space: 25 dimensions
+            # First 24 dimensions
                 # Continuous vector from -infinity to infinity containing
-                # Represents a 2 hour energy price schedule
+                # Represents a 24 hour energy price schedule
                 # This could be bounded if the training time is too high using a floor/ceiling. 
                 # If the price is negative, you'll buy and if the price is really high, you'll sell. We're more interested in the middle range
-            # 3rd dimension
+            # 25th dimension
                 # Capacity of the battery 
 
-        low = np.append(np.full(2, -np.inf, dtype=np.float32), 0.0)
-        high = np.append(np.full(2, np.inf, dtype=np.float32), 1.0)
+        low = np.append(np.full(24, -np.inf, dtype=np.float32), 0.0)
+        high = np.append(np.full(24, np.inf, dtype=np.float32), 1.0)
         self.observation_space = spaces.Box(low=low, high=high, dtype=np.float32)
         # Action space: -1, 0, 1. Buy: -1, Hold: 0, Sell: 1. Represents the multiplier for the reward.  
             # Mapped by Action Map to get from {0,1,2} to {-1,0,1}
         self.action_space = spaces.Discrete(3)
         self.hours_passed = 0
-        self.state = np.append(dam["lmp"][0:2], 0) #Append an empty battery capacity to the 24h schedule to form the state space
-
-    def reset(self, seed=None, options=None):
-        super().reset(seed=seed)
-        self.state = np.append(dam["lmp"][0:24],0) #Append an empty battery capacity to the 24h schedule to form the state space
-        self.hours_passed = 0
-        return self.state, {}
+        self.state = np.append(dam["lmp"][0:24], 0) #Append an empty battery capacity to the 24h schedule to form the state space
 
     def get_action_mask(self, state):
         #print(state)
@@ -90,64 +84,6 @@ class BatteryEnv(gym.Env):
             print("Zack Warning: The capacity was neither 0 nor 1")
         #print(mask)
         return mask
-
-
-    def step(self, action):
-        current_price = self.state[0]
-        #print(price_schedule)
-
-        #print(action_schedule)
-        actual_action = ACTION_MAP[action]   #Convert from action space {0,1,2} to reward multiplier {-1,0,1}
-    
-        #Calculate the reward of the decisions we made
-        if actual_action == -1: #Action: Buy
-            reward = avg_lmp - current_price
-        elif actual_action == 0:    #Action: Hold
-            reward = 0
-        elif actual_action == 1:    #Action: Sell
-            reward = current_price - avg_lmp
-        else:
-            raise Exception(f"{actual_action} is not a real action")
-        profit = actual_action * current_price
-        reward = profit
-        #print(f"Action: {actual_action}, reward: {reward}, profit: {profit}")
-
-
-        self.hours_passed += 1
-        if self.hours_passed + 2 >= len(dam["lmp"]):
-            terminated = True   #End the episode when we've reached the end of the data
-            truncated = False   #Truncated is only for artifical stoppages, which we will not have
-        else:
-            terminated = False   #Single step
-            truncated = False
-
-        old_capacity = self.state[24]
-        new_capacity = old_capacity - actual_action     
-            #If the old capacity is 0 (empty), actual action is -1 (buy), new capacity = 0 - (-1) = 1 (full)
-            #If old capacity is 1 (full), actual action is 1 (sell), new capacity = 1 - (1) = 0 (empty)
-        #print("Old Capacity: ", old_capacity)
-        #print("Actual Action: ", actual_action)
-        #print("New Capacity: ", new_capacity)
-
-        self.state = np.append(dam["lmp"][self.hours_passed : self.hours_passed+24],new_capacity)   #Move the schedule to the next 2 forecast as well as update the battery capacity
-        
-        
-        return self.state, reward, profit, terminated, truncated, {}
-
-    def get_batch_action_mask(self, states_tensor):
-        """
-        states_tensor: shape (batch_size, 3) where index 2 is battery capacity (0.0 or 1.0).
-        Returns a boolean tensor of shape (batch_size, 3).
-        """
-        batch_size = states_tensor.shape[0]
-        mask = torch.ones((batch_size, 3), dtype=torch.bool, device=states_tensor.device)
-        cap = states_tensor[:, 24]
-
-        mask[cap == 0, 2] = False  # Cannot sell when empty
-        mask[cap == 1, 0] = False  # Cannot buy when full
-        return mask
-
-
 
 
 
