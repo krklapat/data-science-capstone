@@ -112,6 +112,7 @@ class BatteryEnv(gym.Env):
         """
         batch_size = states_tensor.shape[0]
         mask = torch.ones((batch_size, 3), dtype=torch.bool, device=states_tensor.device)
+        print(states_tensor)
         cap = states_tensor[:, 24]
 
         mask[cap == 0, 2] = False  # Cannot sell when empty
