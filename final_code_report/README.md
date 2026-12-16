@@ -13,17 +13,34 @@ mathematical optimization to determine when to purchase, store, or sell electric
 demonstrate how data science, predictive modeling, and optimization techniques can improve electricity
 market analysis and support more informed battery trading decisions.
 
-# Dependencies, Setup, etc.
+# Project Setup
 
-TODO - make other sections/split up as needed
+See [requirements.txt](https://github.com/krklapat/data-science-capstone/blob/main/final_code_report/requirements.txt)
 
 # Overview of Code
 
+Our code is organized in folders in the GitHub, below are hyperlinks to important model development notebooks, as well as our final pipeline.
+
 ## Data Preprocessing
+
+[Pre-Processing Pipeline](https://github.com/krklapat/data-science-capstone/blob/main/Data/cleanDATA.ipynb)
 
 ## LMP Predictions
 
+[Baseline Model](https://github.com/krklapat/data-science-capstone/blob/main/RT_Predictions/moving_window_baseline.ipynb)
+
+[SARIMAX Model](https://github.com/krklapat/data-science-capstone/blob/main/RT_Predictions/sarimax.ipynb)
+
+[LSTM Model](https://github.com/krklapat/data-science-capstone/blob/main/modelTesting/lstm_final.ipynb)
+
+[ExtraTrees Model](https://github.com/krklapat/data-science-capstone/blob/main/modelTesting/ExtraTreesTest.ipynb)
+
 ## Optimization
+
+[Linear Programming](https://github.com/krklapat/data-science-capstone/blob/main/optimization_alg/LP_single_schedule.py)
+
+[Reenforcement Learning](https://github.com/krklapat/data-science-capstone/tree/main/rl-sandbox)
 
 ## Final Pipeline
 
+[Pipeline](https://github.com/krklapat/data-science-capstone/blob/main/optimization_alg/pipeline.ipynb)
